@@ -1,6 +1,6 @@
 <?php
 /**
- * Meta boxes for GSP Children Portal CPT.
+ * Meta boxes.
  *
  * @package GSP_Children_Portal
  */
@@ -10,115 +10,84 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * Returns configured meta fields.
+ * Returns meta field config by CPT.
  *
- * @return array<string,array<string,string>>
+ * @param string $post_type Post type.
+ * @return array
  */
-function gspcp_get_meta_fields() {
-	return array(
-		'gsp_age'                   => array( 'label' => __( 'Возраст', 'gsp-children-portal' ), 'type' => 'text' ),
-		'gsp_event_date'            => array( 'label' => __( 'Дата события', 'gsp-children-portal' ), 'type' => 'date' ),
-		'gsp_deadline'              => array( 'label' => __( 'Дедлайн регистрации', 'gsp-children-portal' ), 'type' => 'date' ),
-		'gsp_button_text'           => array( 'label' => __( 'Текст кнопки', 'gsp-children-portal' ), 'type' => 'text' ),
-		'gsp_external_url'          => array( 'label' => __( 'Внешняя ссылка', 'gsp-children-portal' ), 'type' => 'url' ),
-		'gsp_badge'                 => array( 'label' => __( 'Бейдж', 'gsp-children-portal' ), 'type' => 'text' ),
-		'gsp_order'                 => array( 'label' => __( 'Порядок сортировки', 'gsp-children-portal' ), 'type' => 'number' ),
-		'gsp_format'                => array( 'label' => __( 'Формат', 'gsp-children-portal' ), 'type' => 'text' ),
-		'gsp_person_name'           => array( 'label' => __( 'Имя сотрудника', 'gsp-children-portal' ), 'type' => 'text' ),
-		'gsp_person_position'       => array( 'label' => __( 'Должность/подразделение', 'gsp-children-portal' ), 'type' => 'text' ),
-		'gsp_primary_button_text'   => array( 'label' => __( 'Hero: текст первой кнопки', 'gsp-children-portal' ), 'type' => 'text' ),
-		'gsp_primary_button_url'    => array( 'label' => __( 'Hero: ссылка первой кнопки', 'gsp-children-portal' ), 'type' => 'url' ),
-		'gsp_secondary_button_text' => array( 'label' => __( 'Hero: текст второй кнопки', 'gsp-children-portal' ), 'type' => 'text' ),
-		'gsp_secondary_button_url'  => array( 'label' => __( 'Hero: ссылка второй кнопки', 'gsp-children-portal' ), 'type' => 'url' ),
+function gspcp_get_meta_fields( $post_type ) {
+	$common = array(
+		'link'   => array( 'label' => __( 'Ссылка', 'gsp-children-portal' ), 'type' => 'url' ),
+		'order'  => array( 'label' => __( 'Порядок сортировки', 'gsp-children-portal' ), 'type' => 'number' ),
+		'active' => array( 'label' => __( 'Активность', 'gsp-children-portal' ), 'type' => 'checkbox' ),
 	);
+
+	switch ( $post_type ) {
+		case GSPCP_PROGRAM_POST_TYPE:
+			return array_merge( array( 'short_description' => array( 'label' => __( 'Краткое описание', 'gsp-children-portal' ), 'type' => 'textarea' ), 'age' => array( 'label' => __( 'Возраст', 'gsp-children-portal' ), 'type' => 'text' ) ), $common );
+		case GSPCP_EVENT_POST_TYPE:
+			return array_merge( array( 'short_description' => array( 'label' => __( 'Краткое описание', 'gsp-children-portal' ), 'type' => 'textarea' ), 'event_date' => array( 'label' => __( 'Дата мероприятия', 'gsp-children-portal' ), 'type' => 'date' ), 'registration_end' => array( 'label' => __( 'Дата окончания регистрации', 'gsp-children-portal' ), 'type' => 'date' ) ), $common );
+		case GSPCP_STORY_POST_TYPE:
+			return array_merge( array( 'author_name' => array( 'label' => __( 'Имя автора', 'gsp-children-portal' ), 'type' => 'text' ), 'position' => array( 'label' => __( 'Должность/подпись', 'gsp-children-portal' ), 'type' => 'text' ), 'story_text' => array( 'label' => __( 'Текст истории', 'gsp-children-portal' ), 'type' => 'textarea' ) ), $common );
+		case GSPCP_BANNER_POST_TYPE:
+			return array( 'banner_description' => array( 'label' => __( 'Описание', 'gsp-children-portal' ), 'type' => 'textarea' ), 'benefits' => array( 'label' => __( 'Список преимуществ (каждое с новой строки)', 'gsp-children-portal' ), 'type' => 'textarea' ), 'discount' => array( 'label' => __( 'Размер скидки', 'gsp-children-portal' ), 'type' => 'text' ), 'button_1_text' => array( 'label' => __( 'Текст кнопки 1', 'gsp-children-portal' ), 'type' => 'text' ), 'button_1_url' => array( 'label' => __( 'Ссылка кнопки 1', 'gsp-children-portal' ), 'type' => 'url' ), 'button_2_text' => array( 'label' => __( 'Текст кнопки 2', 'gsp-children-portal' ), 'type' => 'text' ), 'button_2_url' => array( 'label' => __( 'Ссылка кнопки 2', 'gsp-children-portal' ), 'type' => 'url' ), 'partner' => array( 'label' => __( 'Логотип/название партнера', 'gsp-children-portal' ), 'type' => 'text' ), 'active' => array( 'label' => __( 'Активность', 'gsp-children-portal' ), 'type' => 'checkbox' ) );
+	}
+
+	return array();
 }
 
-/**
- * Adds meta box for CPT only.
- */
-function gspcp_add_meta_box() {
-	add_meta_box(
-		'gspcp_post_meta',
-		__( 'Поля детской программы', 'gsp-children-portal' ),
-		'gspcp_render_meta_box',
-		GSPCP_POST_TYPE,
-		'normal',
-		'default'
-	);
+function gspcp_add_meta_boxes() {
+	foreach ( array( GSPCP_PROGRAM_POST_TYPE, GSPCP_EVENT_POST_TYPE, GSPCP_STORY_POST_TYPE, GSPCP_BANNER_POST_TYPE ) as $post_type ) {
+		add_meta_box( 'gspcp_details', __( 'Поля портала', 'gsp-children-portal' ), 'gspcp_render_meta_box', $post_type, 'normal', 'high' );
+	}
 }
-add_action( 'add_meta_boxes', 'gspcp_add_meta_box' );
+add_action( 'add_meta_boxes', 'gspcp_add_meta_boxes' );
 
-/**
- * Renders meta box.
- *
- * @param WP_Post $post Post object.
- */
 function gspcp_render_meta_box( $post ) {
 	wp_nonce_field( 'gspcp_save_meta', 'gspcp_meta_nonce' );
-	?>
-	<div class="gspcp-meta-box">
-		<p class="description">
-			<?php esc_html_e( 'Поля используются только элементами CPT gsp_child_item на странице [gsp_children_portal]. Выберите раздел страницы в таксономии «Разделы страницы».', 'gsp-children-portal' ); ?>
-		</p>
-		<table class="form-table" role="presentation">
-			<tbody>
-			<?php foreach ( gspcp_get_meta_fields() as $key => $field ) : ?>
-				<tr>
-					<th scope="row"><label for="<?php echo esc_attr( $key ); ?>"><?php echo esc_html( $field['label'] ); ?></label></th>
-					<td>
-						<input class="regular-text" id="<?php echo esc_attr( $key ); ?>" name="<?php echo esc_attr( $key ); ?>" type="<?php echo esc_attr( $field['type'] ); ?>" value="<?php echo esc_attr( get_post_meta( $post->ID, $key, true ) ); ?>" />
-					</td>
-				</tr>
-			<?php endforeach; ?>
-			</tbody>
-		</table>
-	</div>
-	<?php
+	foreach ( gspcp_get_meta_fields( $post->post_type ) as $key => $field ) {
+		$value = gspcp_get_meta( $post->ID, $key, 'active' === $key ? '1' : '' );
+		printf( '<p><label for="gspcp_%1$s"><strong>%2$s</strong></label><br>', esc_attr( $key ), esc_html( $field['label'] ) );
+		if ( 'textarea' === $field['type'] ) {
+			printf( '<textarea id="gspcp_%1$s" name="gspcp_meta[%1$s]" rows="4" style="width:100%%;">%2$s</textarea>', esc_attr( $key ), esc_textarea( $value ) );
+		} elseif ( 'checkbox' === $field['type'] ) {
+			printf( '<label><input type="checkbox" id="gspcp_%1$s" name="gspcp_meta[%1$s]" value="1" %2$s> %3$s</label>', esc_attr( $key ), checked( '1', $value, false ), esc_html__( 'Показывать на странице', 'gsp-children-portal' ) );
+		} else {
+			printf( '<input id="gspcp_%1$s" name="gspcp_meta[%1$s]" type="%2$s" value="%3$s" style="width:100%%;max-width:680px;">', esc_attr( $key ), esc_attr( $field['type'] ), esc_attr( $value ) );
+		}
+		echo '</p>';
+	}
 }
 
-/**
- * Saves meta fields safely.
- *
- * @param int $post_id Post ID.
- */
-function gspcp_save_post_meta( $post_id ) {
+function gspcp_save_meta_box( $post_id ) {
 	if ( ! isset( $_POST['gspcp_meta_nonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['gspcp_meta_nonce'] ) ), 'gspcp_save_meta' ) ) {
 		return;
 	}
-
 	if ( defined( 'DOING_AUTOSAVE' ) && DOING_AUTOSAVE ) {
 		return;
 	}
-
 	if ( ! current_user_can( 'edit_post', $post_id ) ) {
 		return;
 	}
 
-	foreach ( gspcp_get_meta_fields() as $key => $field ) {
-		if ( ! isset( $_POST[ $key ] ) ) {
-			delete_post_meta( $post_id, $key );
-			continue;
-		}
+	$post_type = get_post_type( $post_id );
+	$fields    = gspcp_get_meta_fields( $post_type );
+	$posted    = isset( $_POST['gspcp_meta'] ) && is_array( $_POST['gspcp_meta'] ) ? wp_unslash( $_POST['gspcp_meta'] ) : array();
 
-		$raw = wp_unslash( $_POST[ $key ] );
-		if ( is_array( $raw ) || '' === trim( $raw ) ) {
-			delete_post_meta( $post_id, $key );
-			continue;
-		}
-
-		if ( 'url' === $field['type'] ) {
+	foreach ( $fields as $key => $field ) {
+		$raw = isset( $posted[ $key ] ) ? $posted[ $key ] : '';
+		if ( 'checkbox' === $field['type'] ) {
+			$value = $raw ? '1' : '0';
+		} elseif ( 'url' === $field['type'] ) {
 			$value = esc_url_raw( $raw );
 		} elseif ( 'number' === $field['type'] ) {
 			$value = (string) absint( $raw );
+		} elseif ( 'textarea' === $field['type'] ) {
+			$value = sanitize_textarea_field( $raw );
 		} else {
 			$value = sanitize_text_field( $raw );
 		}
-
-		if ( '' === $value ) {
-			delete_post_meta( $post_id, $key );
-		} else {
-			update_post_meta( $post_id, $key, $value );
-		}
+		update_post_meta( $post_id, '_gspcp_' . $key, $value );
 	}
 }
-add_action( 'save_post_' . GSPCP_POST_TYPE, 'gspcp_save_post_meta' );
+add_action( 'save_post', 'gspcp_save_meta_box' );

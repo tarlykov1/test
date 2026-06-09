@@ -10,256 +10,171 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * Adds settings and demo pages inside CPT menu.
+ * Adds settings and instruction pages under the plugin menu.
  */
 function gspcp_admin_menu() {
-	add_submenu_page(
-		'edit.php?post_type=' . GSPCP_POST_TYPE,
-		__( 'Настройки', 'gsp-children-portal' ),
-		__( 'Настройки', 'gsp-children-portal' ),
-		'manage_options',
-		'gsp-children-portal-settings',
-		'gspcp_render_settings_page'
-	);
+	$parent = 'edit.php?post_type=' . GSPCP_PROGRAM_POST_TYPE;
 
-	add_submenu_page(
-		'edit.php?post_type=' . GSPCP_POST_TYPE,
-		__( 'Демо-контент', 'gsp-children-portal' ),
-		__( 'Демо-контент', 'gsp-children-portal' ),
-		'manage_options',
-		'gsp-children-portal-demo',
-		'gspcp_render_demo_page'
-	);
+	add_submenu_page( $parent, __( 'Добавить программу', 'gsp-children-portal' ), __( 'Добавить программу', 'gsp-children-portal' ), 'edit_posts', 'post-new.php?post_type=' . GSPCP_PROGRAM_POST_TYPE );
+	add_submenu_page( $parent, __( 'Направления программ', 'gsp-children-portal' ), __( 'Направления программ', 'gsp-children-portal' ), 'manage_categories', 'edit-tags.php?taxonomy=' . GSPCP_PROGRAM_TAXONOMY . '&post_type=' . GSPCP_PROGRAM_POST_TYPE );
+	add_submenu_page( $parent, __( 'Добавить мероприятие', 'gsp-children-portal' ), __( 'Добавить мероприятие', 'gsp-children-portal' ), 'edit_posts', 'post-new.php?post_type=' . GSPCP_EVENT_POST_TYPE );
+	add_submenu_page( $parent, __( 'Типы мероприятий', 'gsp-children-portal' ), __( 'Типы мероприятий', 'gsp-children-portal' ), 'manage_categories', 'edit-tags.php?taxonomy=' . GSPCP_EVENT_TAXONOMY . '&post_type=' . GSPCP_EVENT_POST_TYPE );
+	add_submenu_page( $parent, __( 'Детям сотрудников — настройки', 'gsp-children-portal' ), __( 'Настройки', 'gsp-children-portal' ), 'manage_options', 'gsp-children-portal-settings', 'gspcp_render_settings_page' );
+	add_submenu_page( $parent, __( 'Инструкция', 'gsp-children-portal' ), __( 'Инструкция', 'gsp-children-portal' ), 'manage_options', 'gsp-children-portal-help', 'gspcp_render_help_page' );
 }
 add_action( 'admin_menu', 'gspcp_admin_menu' );
 
 /**
- * Handles admin action buttons.
+ * Reorders submenu items.
  */
-function gspcp_handle_admin_actions() {
-	if ( ! current_user_can( 'manage_options' ) ) {
+function gspcp_reorder_submenu() {
+	global $submenu;
+	$parent = 'edit.php?post_type=' . GSPCP_PROGRAM_POST_TYPE;
+	if ( empty( $submenu[ $parent ] ) ) {
 		return;
 	}
 
-	if ( isset( $_POST['gspcp_create_demo'], $_POST['gspcp_demo_nonce'] ) && wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['gspcp_demo_nonce'] ) ), 'gspcp_demo_action' ) ) {
-		$count = gspcp_create_demo_content();
-		add_settings_error( 'gspcp_messages', 'gspcp_demo_created', sprintf( esc_html__( 'Демо-контент готов. Создано новых элементов: %d.', 'gsp-children-portal' ), absint( $count ) ), 'updated' );
+	$order = array(
+		'edit.php?post_type=' . GSPCP_PROGRAM_POST_TYPE,
+		'post-new.php?post_type=' . GSPCP_PROGRAM_POST_TYPE,
+		'edit-tags.php?taxonomy=' . GSPCP_PROGRAM_TAXONOMY . '&post_type=' . GSPCP_PROGRAM_POST_TYPE,
+		'edit.php?post_type=' . GSPCP_EVENT_POST_TYPE,
+		'post-new.php?post_type=' . GSPCP_EVENT_POST_TYPE,
+		'edit-tags.php?taxonomy=' . GSPCP_EVENT_TAXONOMY . '&post_type=' . GSPCP_EVENT_POST_TYPE,
+		'edit.php?post_type=' . GSPCP_STORY_POST_TYPE,
+		'edit.php?post_type=' . GSPCP_BANNER_POST_TYPE,
+		'gsp-children-portal-settings',
+		'gsp-children-portal-help',
+	);
+
+	$items = $submenu[ $parent ];
+	usort(
+		$items,
+		function ( $a, $b ) use ( $order ) {
+			$ai = array_search( $a[2], $order, true );
+			$bi = array_search( $b[2], $order, true );
+			return ( false === $ai ? 99 : $ai ) <=> ( false === $bi ? 99 : $bi );
+		}
+	);
+	$submenu[ $parent ] = $items;
+}
+add_action( 'admin_menu', 'gspcp_reorder_submenu', 99 );
+
+/**
+ * Handles settings save.
+ */
+function gspcp_handle_admin_actions() {
+	if ( ! isset( $_POST['gspcp_settings_submit'] ) ) {
+		return;
+	}
+	if ( ! current_user_can( 'manage_options' ) ) {
+		return;
+	}
+	if ( ! isset( $_POST['gspcp_settings_nonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['gspcp_settings_nonce'] ) ), 'gspcp_settings_action' ) ) {
+		return;
 	}
 
-	if ( isset( $_POST['gspcp_delete_demo'], $_POST['gspcp_demo_nonce'] ) && wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['gspcp_demo_nonce'] ) ), 'gspcp_demo_action' ) ) {
-		$count = gspcp_delete_demo_content();
-		add_settings_error( 'gspcp_messages', 'gspcp_demo_deleted', sprintf( esc_html__( 'Удалено демо-элементов: %d.', 'gsp-children-portal' ), absint( $count ) ), 'updated' );
-	}
-
-	if ( isset( $_POST['gspcp_migrate_legacy'], $_POST['gspcp_settings_nonce'] ) && wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['gspcp_settings_nonce'] ) ), 'gspcp_settings_action' ) ) {
-		$count = gspcp_migrate_legacy_posts();
-		add_settings_error( 'gspcp_messages', 'gspcp_migrated', sprintf( esc_html__( 'Миграция завершена. Создано элементов CPT: %d.', 'gsp-children-portal' ), absint( $count ) ), 'updated' );
-	}
+	$raw      = isset( $_POST['gspcp_settings'] ) && is_array( $_POST['gspcp_settings'] ) ? wp_unslash( $_POST['gspcp_settings'] ) : array();
+	$settings = array(
+		'hero_title'          => sanitize_text_field( $raw['hero_title'] ?? '' ),
+		'hero_subtitle'       => sanitize_textarea_field( $raw['hero_subtitle'] ?? '' ),
+		'hero_button_1_text'  => sanitize_text_field( $raw['hero_button_1_text'] ?? '' ),
+		'hero_button_1_url'   => esc_url_raw( $raw['hero_button_1_url'] ?? '' ),
+		'hero_button_2_text'  => sanitize_text_field( $raw['hero_button_2_text'] ?? '' ),
+		'hero_button_2_url'   => esc_url_raw( $raw['hero_button_2_url'] ?? '' ),
+		'hand_phrase_left'    => wp_kses_post( $raw['hand_phrase_left'] ?? '' ),
+		'hand_phrase_right'   => wp_kses_post( $raw['hand_phrase_right'] ?? '' ),
+		'show_banner'         => ! empty( $raw['show_banner'] ) ? 1 : 0,
+		'programs_count'      => max( 1, absint( $raw['programs_count'] ?? 6 ) ),
+		'events_count'        => max( 1, absint( $raw['events_count'] ?? 4 ) ),
+		'stories_count'       => max( 1, absint( $raw['stories_count'] ?? 2 ) ),
+		'enable_demo'         => ! empty( $raw['enable_demo'] ) ? 1 : 0,
+	);
+	update_option( 'gspcp_settings', $settings );
+	add_settings_error( 'gspcp_messages', 'gspcp_saved', __( 'Настройки сохранены.', 'gsp-children-portal' ), 'updated' );
 }
 add_action( 'admin_init', 'gspcp_handle_admin_actions' );
 
-/**
- * Renders settings page.
- */
+function gspcp_render_settings_field( $settings, $key, $label, $type = 'text' ) {
+	$value = $settings[ $key ] ?? '';
+	echo '<tr><th scope="row"><label for="gspcp_' . esc_attr( $key ) . '">' . esc_html( $label ) . '</label></th><td>';
+	if ( 'textarea' === $type ) {
+		printf( '<textarea id="gspcp_%1$s" name="gspcp_settings[%1$s]" rows="4" class="large-text">%2$s</textarea>', esc_attr( $key ), esc_textarea( $value ) );
+	} elseif ( 'checkbox' === $type ) {
+		printf( '<label><input id="gspcp_%1$s" name="gspcp_settings[%1$s]" type="checkbox" value="1" %2$s> %3$s</label>', esc_attr( $key ), checked( 1, (int) $value, false ), esc_html__( 'Включено', 'gsp-children-portal' ) );
+	} else {
+		printf( '<input id="gspcp_%1$s" name="gspcp_settings[%1$s]" type="%2$s" value="%3$s" class="regular-text">', esc_attr( $key ), esc_attr( $type ), esc_attr( $value ) );
+	}
+	echo '</td></tr>';
+}
+
 function gspcp_render_settings_page() {
 	if ( ! current_user_can( 'manage_options' ) ) {
 		return;
 	}
+	$settings = gspcp_get_settings();
 	?>
 	<div class="wrap">
-		<h1><?php esc_html_e( 'Настройки детских программ ГСП', 'gsp-children-portal' ); ?></h1>
+		<h1><?php esc_html_e( 'Детям сотрудников — настройки', 'gsp-children-portal' ); ?></h1>
 		<?php settings_errors( 'gspcp_messages' ); ?>
-		<div class="card">
-			<h2><?php esc_html_e( 'Шорткод', 'gsp-children-portal' ); ?></h2>
-			<p><?php esc_html_e( 'Создайте страницу WordPress, например /dp/, и вставьте шорткод:', 'gsp-children-portal' ); ?></p>
-			<p><code>[gsp_children_portal]</code></p>
-		</div>
-		<div class="card">
-			<h2><?php esc_html_e( 'Архитектура контента', 'gsp-children-portal' ); ?></h2>
-			<p><?php esc_html_e( 'Контент хранится только в CPT gsp_child_item и таксономии gsp_child_section. Стандартные записи и категории WordPress на фронтенде не используются.', 'gsp-children-portal' ); ?></p>
-			<ul style="list-style:disc;padding-left:20px;">
-				<li><?php esc_html_e( 'Главный экран: term hero', 'gsp-children-portal' ); ?></li>
-				<li><?php esc_html_e( 'Программы: term programs', 'gsp-children-portal' ); ?></li>
-				<li><?php esc_html_e( 'Мероприятия: term events', 'gsp-children-portal' ); ?></li>
-				<li><?php esc_html_e( 'Истории: term stories', 'gsp-children-portal' ); ?></li>
-				<li><?php esc_html_e( 'Партнёры: term partners', 'gsp-children-portal' ); ?></li>
-				<li><?php esc_html_e( 'FAQ: term faq', 'gsp-children-portal' ); ?></li>
-				<li><?php esc_html_e( 'Материалы: term materials', 'gsp-children-portal' ); ?></li>
-				<li><?php esc_html_e( 'Нижняя плашка: term footer', 'gsp-children-portal' ); ?></li>
-			</ul>
-		</div>
-		<div class="card">
-			<h2><?php esc_html_e( 'Миграция старых записей', 'gsp-children-portal' ); ?></h2>
-			<p><?php esc_html_e( 'Кнопка вручную копирует старые записи из категорий gsp-children-* в новый CPT. Автоматически миграция не запускается.', 'gsp-children-portal' ); ?></p>
-			<form method="post">
-				<?php wp_nonce_field( 'gspcp_settings_action', 'gspcp_settings_nonce' ); ?>
-				<?php submit_button( __( 'Мигрировать старые записи', 'gsp-children-portal' ), 'secondary', 'gspcp_migrate_legacy', false ); ?>
-			</form>
-		</div>
+		<form method="post">
+			<?php wp_nonce_field( 'gspcp_settings_action', 'gspcp_settings_nonce' ); ?>
+			<table class="form-table" role="presentation">
+				<?php
+				gspcp_render_settings_field( $settings, 'hero_title', __( 'Заголовок hero-блока', 'gsp-children-portal' ) );
+				gspcp_render_settings_field( $settings, 'hero_subtitle', __( 'Подзаголовок hero-блока', 'gsp-children-portal' ), 'textarea' );
+				gspcp_render_settings_field( $settings, 'hero_button_1_text', __( 'Текст кнопки 1', 'gsp-children-portal' ) );
+				gspcp_render_settings_field( $settings, 'hero_button_1_url', __( 'Ссылка кнопки 1', 'gsp-children-portal' ), 'url' );
+				gspcp_render_settings_field( $settings, 'hero_button_2_text', __( 'Текст кнопки 2', 'gsp-children-portal' ) );
+				gspcp_render_settings_field( $settings, 'hero_button_2_url', __( 'Ссылка кнопки 2', 'gsp-children-portal' ), 'url' );
+				gspcp_render_settings_field( $settings, 'hand_phrase_left', __( 'Верхняя рукописная фраза слева', 'gsp-children-portal' ), 'textarea' );
+				gspcp_render_settings_field( $settings, 'hand_phrase_right', __( 'Верхняя рукописная фраза справа', 'gsp-children-portal' ), 'textarea' );
+				gspcp_render_settings_field( $settings, 'show_banner', __( 'Включить/выключить партнерский баннер', 'gsp-children-portal' ), 'checkbox' );
+				gspcp_render_settings_field( $settings, 'programs_count', __( 'Количество программ на главной', 'gsp-children-portal' ), 'number' );
+				gspcp_render_settings_field( $settings, 'events_count', __( 'Количество мероприятий на главной', 'gsp-children-portal' ), 'number' );
+				gspcp_render_settings_field( $settings, 'stories_count', __( 'Количество историй на главной', 'gsp-children-portal' ), 'number' );
+				gspcp_render_settings_field( $settings, 'enable_demo', __( 'Включить демо-заглушки, если контента нет', 'gsp-children-portal' ), 'checkbox' );
+				?>
+			</table>
+			<?php submit_button( __( 'Сохранить настройки', 'gsp-children-portal' ), 'primary', 'gspcp_settings_submit' ); ?>
+		</form>
 	</div>
 	<?php
 }
 
-/**
- * Renders demo page.
- */
-function gspcp_render_demo_page() {
+function gspcp_render_help_page() {
 	if ( ! current_user_can( 'manage_options' ) ) {
 		return;
 	}
 	?>
 	<div class="wrap">
-		<h1><?php esc_html_e( 'Демо-контент', 'gsp-children-portal' ); ?></h1>
-		<?php settings_errors( 'gspcp_messages' ); ?>
+		<h1><?php esc_html_e( 'Инструкция', 'gsp-children-portal' ); ?></h1>
 		<div class="card">
-			<p><?php esc_html_e( 'Демо-элементы создаются в CPT gsp_child_item и помечаются meta gsp_is_demo = 1. Дубли не создаются.', 'gsp-children-portal' ); ?></p>
-			<form method="post" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;">
-				<?php wp_nonce_field( 'gspcp_demo_action', 'gspcp_demo_nonce' ); ?>
-				<?php submit_button( __( 'Создать демо-контент', 'gsp-children-portal' ), 'primary', 'gspcp_create_demo', false ); ?>
-				<?php submit_button( __( 'Удалить демо-контент', 'gsp-children-portal' ), 'delete', 'gspcp_delete_demo', false ); ?>
-			</form>
+			<p><?php esc_html_e( 'Создайте обычную страницу WordPress и вставьте шорткод:', 'gsp-children-portal' ); ?> <code>[gsp_children_portal]</code></p>
+			<p><?php esc_html_e( 'Контент добавляется только через меню «Детям сотрудников»: программы, мероприятия, истории и баннеры.', 'gsp-children-portal' ); ?></p>
+			<p><?php esc_html_e( 'Если активного контента нет и включены демо-заглушки, портал покажет HTML/CSS-карточки из референсной верстки.', 'gsp-children-portal' ); ?></p>
 		</div>
 	</div>
 	<?php
 }
 
-/**
- * Adds custom columns.
- *
- * @param array $columns Columns.
- * @return array
- */
 function gspcp_manage_columns( $columns ) {
-	$new = array();
-	foreach ( $columns as $key => $label ) {
-		if ( 'cb' === $key || 'title' === $key ) {
-			$new[ $key ] = $label;
-		}
-		if ( 'title' === $key ) {
-			$new['gspcp_thumb']        = __( 'Миниатюра', 'gsp-children-portal' );
-			$new['gspcp_section']      = __( 'Раздел страницы', 'gsp-children-portal' );
-			$new['gspcp_age']          = __( 'Возраст', 'gsp-children-portal' );
-			$new['gspcp_event_date']   = __( 'Дата события', 'gsp-children-portal' );
-			$new['gspcp_order']        = __( 'Порядок', 'gsp-children-portal' );
-			$new['gspcp_external_url'] = __( 'Внешняя ссылка', 'gsp-children-portal' );
-		}
-	}
-	$new['date'] = isset( $columns['date'] ) ? $columns['date'] : __( 'Дата', 'gsp-children-portal' );
-	return $new;
-}
-add_filter( 'manage_' . GSPCP_POST_TYPE . '_posts_columns', 'gspcp_manage_columns' );
-
-/**
- * Renders custom column content.
- *
- * @param string $column  Column name.
- * @param int    $post_id Post ID.
- */
-function gspcp_render_column( $column, $post_id ) {
-	switch ( $column ) {
-		case 'gspcp_thumb':
-			echo get_the_post_thumbnail( $post_id, array( 54, 54 ) ) ?: '&mdash;';
-			break;
-		case 'gspcp_section':
-			$terms = get_the_terms( $post_id, GSPCP_TAXONOMY );
-			if ( empty( $terms ) || is_wp_error( $terms ) ) {
-				echo '&mdash;';
-				break;
-			}
-			echo esc_html( implode( ', ', wp_list_pluck( $terms, 'name' ) ) );
-			break;
-		case 'gspcp_age':
-			echo esc_html( gspcp_get_meta( $post_id, 'gsp_age', '—' ) );
-			break;
-		case 'gspcp_event_date':
-			echo esc_html( gspcp_get_meta( $post_id, 'gsp_event_date', '—' ) );
-			break;
-		case 'gspcp_order':
-			echo esc_html( gspcp_get_meta( $post_id, 'gsp_order', (string) get_post_field( 'menu_order', $post_id ) ) );
-			break;
-		case 'gspcp_external_url':
-			$url = gspcp_get_meta( $post_id, 'gsp_external_url' );
-			if ( $url ) {
-				printf( '<a href="%1$s" target="_blank" rel="noopener noreferrer">%2$s</a>', esc_url( $url ), esc_html( wp_parse_url( $url, PHP_URL_HOST ) ?: $url ) );
-			} else {
-				echo '&mdash;';
-			}
-			break;
-	}
-}
-add_action( 'manage_' . GSPCP_POST_TYPE . '_posts_custom_column', 'gspcp_render_column', 10, 2 );
-
-/**
- * Makes selected columns sortable.
- *
- * @param array $columns Sortable columns.
- * @return array
- */
-function gspcp_sortable_columns( $columns ) {
-	$columns['gspcp_event_date'] = 'gsp_event_date';
-	$columns['gspcp_order']      = 'gsp_order';
+	$columns['gspcp_active'] = __( 'Активность', 'gsp-children-portal' );
+	$columns['gspcp_order']  = __( 'Порядок', 'gsp-children-portal' );
 	return $columns;
 }
-add_filter( 'manage_edit-' . GSPCP_POST_TYPE . '_sortable_columns', 'gspcp_sortable_columns' );
-
-/**
- * Adds taxonomy dropdown filter.
- *
- * @param string $post_type Post type.
- */
-function gspcp_filter_by_section( $post_type ) {
-	if ( GSPCP_POST_TYPE !== $post_type ) {
-		return;
-	}
-
-	$selected = isset( $_GET[ GSPCP_TAXONOMY ] ) ? sanitize_text_field( wp_unslash( $_GET[ GSPCP_TAXONOMY ] ) ) : '';
-	wp_dropdown_categories(
-		array(
-			'show_option_all' => __( 'Все разделы страницы', 'gsp-children-portal' ),
-			'taxonomy'        => GSPCP_TAXONOMY,
-			'name'            => GSPCP_TAXONOMY,
-			'orderby'         => 'name',
-			'value_field'     => 'slug',
-			'hide_empty'      => false,
-			'selected'        => $selected,
-		)
-	);
+foreach ( array( GSPCP_PROGRAM_POST_TYPE, GSPCP_EVENT_POST_TYPE, GSPCP_STORY_POST_TYPE, GSPCP_BANNER_POST_TYPE ) as $gspcp_type ) {
+	add_filter( 'manage_' . $gspcp_type . '_posts_columns', 'gspcp_manage_columns' );
 }
-add_action( 'restrict_manage_posts', 'gspcp_filter_by_section' );
 
-/**
- * Applies taxonomy and sortable filters.
- *
- * @param WP_Query $query Admin query.
- */
-function gspcp_admin_query_filters( $query ) {
-	global $pagenow;
-
-	if ( ! is_admin() || 'edit.php' !== $pagenow || ! $query->is_main_query() || GSPCP_POST_TYPE !== $query->get( 'post_type' ) ) {
-		return;
+function gspcp_render_column( $column, $post_id ) {
+	if ( 'gspcp_active' === $column ) {
+		echo '1' === gspcp_get_meta( $post_id, 'active', '1' ) ? esc_html__( 'Да', 'gsp-children-portal' ) : esc_html__( 'Нет', 'gsp-children-portal' );
 	}
-
-	$section = isset( $_GET[ GSPCP_TAXONOMY ] ) ? sanitize_text_field( wp_unslash( $_GET[ GSPCP_TAXONOMY ] ) ) : '';
-	if ( '' !== $section && '0' !== $section ) {
-		$query->set(
-			'tax_query',
-			array(
-				array(
-					'taxonomy' => GSPCP_TAXONOMY,
-					'field'    => 'slug',
-					'terms'    => $section,
-				),
-			)
-		);
-	}
-
-	$orderby = $query->get( 'orderby' );
-	if ( 'gsp_event_date' === $orderby ) {
-		$query->set( 'meta_key', 'gsp_event_date' );
-		$query->set( 'orderby', 'meta_value' );
-	} elseif ( 'gsp_order' === $orderby ) {
-		$query->set( 'meta_key', 'gsp_order' );
-		$query->set( 'orderby', 'meta_value_num' );
+	if ( 'gspcp_order' === $column ) {
+		echo esc_html( gspcp_get_meta( $post_id, 'order', '0' ) );
 	}
 }
-add_action( 'pre_get_posts', 'gspcp_admin_query_filters' );
+foreach ( array( GSPCP_PROGRAM_POST_TYPE, GSPCP_EVENT_POST_TYPE, GSPCP_STORY_POST_TYPE, GSPCP_BANNER_POST_TYPE ) as $gspcp_type ) {
+	add_action( 'manage_' . $gspcp_type . '_posts_custom_column', 'gspcp_render_column', 10, 2 );
+}
