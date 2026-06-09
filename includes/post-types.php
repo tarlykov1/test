@@ -9,50 +9,97 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-/** Plugin CPT slug. */
-const GSPCP_POST_TYPE = 'gsp_child_item';
+const GSPCP_PROGRAM_POST_TYPE = 'gsp_child_program';
+const GSPCP_EVENT_POST_TYPE   = 'gsp_child_event';
+const GSPCP_STORY_POST_TYPE   = 'gsp_child_story';
+const GSPCP_BANNER_POST_TYPE  = 'gsp_child_banner';
+const GSPCP_POST_TYPE         = GSPCP_PROGRAM_POST_TYPE;
 
 /**
- * Registers children portal content item CPT.
+ * Registers children portal CPTs.
  */
 function gspcp_register_post_type() {
-	$labels = array(
-		'name'                  => __( 'Детские программы ГСП', 'gsp-children-portal' ),
-		'singular_name'         => __( 'Элемент страницы', 'gsp-children-portal' ),
-		'menu_name'             => __( 'Детские программы ГСП', 'gsp-children-portal' ),
-		'name_admin_bar'        => __( 'Элемент детских программ', 'gsp-children-portal' ),
-		'add_new'               => __( 'Добавить элемент', 'gsp-children-portal' ),
-		'add_new_item'          => __( 'Добавить элемент', 'gsp-children-portal' ),
-		'new_item'              => __( 'Новый элемент', 'gsp-children-portal' ),
-		'edit_item'             => __( 'Редактировать элемент', 'gsp-children-portal' ),
-		'view_item'             => __( 'Просмотреть элемент', 'gsp-children-portal' ),
-		'all_items'             => __( 'Все элементы', 'gsp-children-portal' ),
-		'search_items'          => __( 'Искать элементы', 'gsp-children-portal' ),
-		'not_found'             => __( 'Элементы не найдены.', 'gsp-children-portal' ),
-		'not_found_in_trash'    => __( 'В корзине элементы не найдены.', 'gsp-children-portal' ),
-		'featured_image'        => __( 'Иллюстрация', 'gsp-children-portal' ),
-		'set_featured_image'    => __( 'Задать иллюстрацию', 'gsp-children-portal' ),
-		'remove_featured_image' => __( 'Удалить иллюстрацию', 'gsp-children-portal' ),
+	$types = array(
+		GSPCP_PROGRAM_POST_TYPE => array(
+			'name'          => __( 'Программы для детей', 'gsp-children-portal' ),
+			'singular'      => __( 'Программа для детей', 'gsp-children-portal' ),
+			'menu'          => __( 'Детям сотрудников', 'gsp-children-portal' ),
+			'all_items'     => __( 'Все программы', 'gsp-children-portal' ),
+			'add_new_item'  => __( 'Добавить программу', 'gsp-children-portal' ),
+			'featured'      => __( 'Изображение программы', 'gsp-children-portal' ),
+			'dashicon'      => 'dashicons-groups',
+			'show_in_menu'  => true,
+			'menu_position' => 26,
+		),
+		GSPCP_EVENT_POST_TYPE   => array(
+			'name'         => __( 'Мероприятия', 'gsp-children-portal' ),
+			'singular'     => __( 'Мероприятие', 'gsp-children-portal' ),
+			'menu'         => __( 'Мероприятия', 'gsp-children-portal' ),
+			'all_items'    => __( 'Все мероприятия', 'gsp-children-portal' ),
+			'add_new_item' => __( 'Добавить мероприятие', 'gsp-children-portal' ),
+			'featured'     => __( 'Изображение мероприятия', 'gsp-children-portal' ),
+			'dashicon'     => 'dashicons-calendar-alt',
+			'show_in_menu' => 'edit.php?post_type=' . GSPCP_PROGRAM_POST_TYPE,
+		),
+		GSPCP_STORY_POST_TYPE   => array(
+			'name'         => __( 'Истории сотрудников', 'gsp-children-portal' ),
+			'singular'     => __( 'История сотрудника', 'gsp-children-portal' ),
+			'menu'         => __( 'Истории сотрудников', 'gsp-children-portal' ),
+			'all_items'    => __( 'Истории сотрудников', 'gsp-children-portal' ),
+			'add_new_item' => __( 'Добавить историю', 'gsp-children-portal' ),
+			'featured'     => __( 'Изображение автора', 'gsp-children-portal' ),
+			'dashicon'     => 'dashicons-format-quote',
+			'show_in_menu' => 'edit.php?post_type=' . GSPCP_PROGRAM_POST_TYPE,
+		),
+		GSPCP_BANNER_POST_TYPE  => array(
+			'name'         => __( 'Баннеры', 'gsp-children-portal' ),
+			'singular'     => __( 'Партнерский баннер', 'gsp-children-portal' ),
+			'menu'         => __( 'Баннеры', 'gsp-children-portal' ),
+			'all_items'    => __( 'Баннеры', 'gsp-children-portal' ),
+			'add_new_item' => __( 'Добавить баннер', 'gsp-children-portal' ),
+			'featured'     => __( 'Изображение/заглушка баннера', 'gsp-children-portal' ),
+			'dashicon'     => 'dashicons-megaphone',
+			'show_in_menu' => 'edit.php?post_type=' . GSPCP_PROGRAM_POST_TYPE,
+		),
 	);
 
-	register_post_type(
-		GSPCP_POST_TYPE,
-		array(
-			'labels'             => $labels,
-			'public'             => false,
-			'publicly_queryable' => false,
-			'show_ui'            => true,
-			'show_in_menu'       => true,
-			'show_in_rest'       => true,
-			'query_var'          => false,
-			'rewrite'            => false,
-			'capability_type'    => 'post',
-			'has_archive'        => false,
-			'hierarchical'       => false,
-			'menu_position'      => 25,
-			'menu_icon'          => 'dashicons-heart',
-			'supports'           => array( 'title', 'editor', 'excerpt', 'thumbnail', 'page-attributes' ),
-		)
-	);
+	foreach ( $types as $post_type => $config ) {
+		$labels = array(
+			'name'               => $config['name'],
+			'singular_name'      => $config['singular'],
+			'menu_name'          => $config['menu'],
+			'name_admin_bar'     => $config['singular'],
+			'add_new'            => __( 'Добавить', 'gsp-children-portal' ),
+			'add_new_item'       => $config['add_new_item'],
+			'new_item'           => __( 'Новая запись', 'gsp-children-portal' ),
+			'edit_item'          => __( 'Редактировать', 'gsp-children-portal' ),
+			'view_item'          => __( 'Просмотреть', 'gsp-children-portal' ),
+			'all_items'          => $config['all_items'],
+			'search_items'       => __( 'Искать', 'gsp-children-portal' ),
+			'not_found'          => __( 'Записи не найдены.', 'gsp-children-portal' ),
+			'not_found_in_trash' => __( 'В корзине записей не найдено.', 'gsp-children-portal' ),
+			'featured_image'     => $config['featured'],
+			'set_featured_image' => __( 'Задать изображение', 'gsp-children-portal' ),
+		);
+
+		register_post_type(
+			$post_type,
+			array(
+				'labels'             => $labels,
+				'public'             => false,
+				'publicly_queryable' => false,
+				'show_ui'            => true,
+				'show_in_menu'       => $config['show_in_menu'],
+				'menu_position'      => isset( $config['menu_position'] ) ? absint( $config['menu_position'] ) : null,
+				'menu_icon'          => $config['dashicon'],
+				'show_in_rest'       => true,
+				'has_archive'        => false,
+				'hierarchical'       => false,
+				'supports'           => array( 'title', 'editor', 'thumbnail', 'page-attributes' ),
+				'capability_type'    => 'post',
+				'map_meta_cap'       => true,
+			)
+		);
+	}
 }
 add_action( 'init', 'gspcp_register_post_type' );

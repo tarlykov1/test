@@ -107,7 +107,7 @@ function gspcp_render_shortcode( $atts = array() ) {
 
 	$links = array();
 	foreach ( $atts as $key => $value ) {
-		$links[ $key ] = sanitize_text_field( $value );
+		$links[ $key ] = esc_url_raw( $value );
 	}
 
 	$context          = gspcp_get_portal_context();
